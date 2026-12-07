@@ -513,6 +513,72 @@ func (q *Queries) SearchChunks(ctx context.Context, arg SearchChunksParams) ([]S
 	return items, nil
 }
 
+const searchChunksText = `-- name: SearchChunksText :many
+SELECT k.id, k.source_id, k.client_id, k.chunk_no, k.content, s.title, s.document_id, s.kind,
+    ts_rank_cd(to_tsvector('german', k.content), to_tsquery('german', $1::text))::real AS score
+FROM knowledge_chunks k JOIN knowledge_sources s ON s.id = k.source_id
+WHERE k.firm_id = $2
+  AND (k.client_id IS NULL OR k.client_id = $3::uuid)
+  AND to_tsvector('german', k.content) @@ to_tsquery('german', $1::text)
+ORDER BY score DESC
+LIMIT $4
+`
+
+type SearchChunksTextParams struct {
+	Query    string     `json:"query"`
+	FirmID   uuid.UUID  `json:"firm_id"`
+	ClientID *uuid.UUID `json:"client_id"`
+	Lim      int32      `json:"lim"`
+}
+
+type SearchChunksTextRow struct {
+	ID         uuid.UUID  `json:"id"`
+	SourceID   uuid.UUID  `json:"source_id"`
+	ClientID   *uuid.UUID `json:"client_id"`
+	ChunkNo    int32      `json:"chunk_no"`
+	Content    string     `json:"content"`
+	Title      string     `json:"title"`
+	DocumentID *uuid.UUID `json:"document_id"`
+	Kind       string     `json:"kind"`
+	Score      float32    `json:"score"`
+}
+
+// Full-text half of the hybrid search, with the same client filter as SearchChunks.
+func (q *Queries) SearchChunksText(ctx context.Context, arg SearchChunksTextParams) ([]SearchChunksTextRow, error) {
+	rows, err := q.db.Query(ctx, searchChunksText,
+		arg.Query,
+		arg.FirmID,
+		arg.ClientID,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchChunksTextRow{}
+	for rows.Next() {
+		var i SearchChunksTextRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SourceID,
+			&i.ClientID,
+			&i.ChunkNo,
+			&i.Content,
+			&i.Title,
+			&i.DocumentID,
+			&i.Kind,
+			&i.Score,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const touchChatSession = `-- name: TouchChatSession :exec
 UPDATE chat_sessions SET updated_at = now() WHERE id = $1
 `

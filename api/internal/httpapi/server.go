@@ -34,7 +34,7 @@ type Server struct {
 // New builds the full HTTP handler.
 func New(svc *service.Service, cfg *config.Config, log *slog.Logger) http.Handler {
 	s := &Server{svc: svc, cfg: cfg, log: log,
-		loginLimit:  newLimiter(10, time.Minute),
+		loginLimit:  newLimiter(max(1, cfg.LoginPerMinute), time.Minute),
 		userLimit:   newLimiter(30, time.Minute),
 		uploadLimit: newLimiter(60, time.Minute),
 	}

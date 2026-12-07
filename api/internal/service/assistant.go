@@ -136,22 +136,94 @@ func (s *Service) Retrieve(ctx context.Context, firmID uuid.UUID, clientID *uuid
 	if len(probes) == 0 || probes[0].embedder != domain.EmbedderHashingV1 {
 		probes = append(probes, probe{domain.EmbedderHashingV1, domain.HashEmbed(question)})
 	}
-	var out []sqlc.SearchChunksRow
+	pool := k * 4
+	var vec []sqlc.SearchChunksRow
 	for _, pr := range probes {
-		rows, err := s.Store.SearchChunks(ctx, sqlc.SearchChunksParams{Query: pgvector.NewVector(pr.vec), FirmID: firmID, Embedder: pr.embedder, ClientID: clientID, Lim: int32(k)})
+		rows, err := s.Store.SearchChunks(ctx, sqlc.SearchChunksParams{Query: pgvector.NewVector(pr.vec), FirmID: firmID, Embedder: pr.embedder, ClientID: clientID, Lim: int32(pool)})
 		if err != nil {
 			return nil, err
 		}
 		for _, r := range rows {
 			if r.Score >= retrievalMinScore {
-				out = append(out, r)
+				vec = append(vec, r)
 			}
 		}
-		if len(out) > 0 {
+		if len(vec) > 0 {
 			break
 		}
 	}
-	return out, nil
+	var text []sqlc.SearchChunksTextRow
+	if q := ftsQuery(question); q != "" {
+		rows, err := s.Store.SearchChunksText(ctx, sqlc.SearchChunksTextParams{Query: q, FirmID: firmID, ClientID: clientID, Lim: int32(pool)})
+		if err != nil {
+			return nil, err
+		}
+		text = rows
+	}
+	return fuse(vec, text, k), nil
+}
+
+var ftsWord = regexp.MustCompile(`[\p{L}\p{N}]{3,}`)
+
+// ftsQuery turns a question into an OR query for Postgres full-text search.
+// Only letters and digits survive, so user input can never alter the query syntax.
+func ftsQuery(question string) string {
+	seen := map[string]bool{}
+	var words []string
+	for _, w := range ftsWord.FindAllString(strings.ToLower(question), -1) {
+		if !seen[w] && len(words) < 16 {
+			seen[w] = true
+			words = append(words, w)
+		}
+	}
+	return strings.Join(words, " | ")
+}
+
+// fuse combines the vector and full-text rankings by reciprocal rank fusion.
+// Exact terms such as supplier names or invoice numbers come from the text side,
+// paraphrases from the vector side. The text side weighs more because the local
+// hashing embedder is weak on German compounds. The score is scaled to 0..1.
+func fuse(vec []sqlc.SearchChunksRow, text []sqlc.SearchChunksTextRow, k int) []sqlc.SearchChunksRow {
+	const (
+		c          = 60.0
+		vecWeight  = 0.5
+		textWeight = 1.0
+	)
+	type cand struct {
+		row   sqlc.SearchChunksRow
+		score float64
+	}
+	byID := map[uuid.UUID]*cand{}
+	var order []uuid.UUID
+	add := func(r sqlc.SearchChunksRow, rank int, w float64) {
+		x, ok := byID[r.ID]
+		if !ok {
+			x = &cand{row: r}
+			byID[r.ID] = x
+			order = append(order, r.ID)
+		}
+		x.score += w / (c + float64(rank+1))
+	}
+	for i, r := range vec {
+		add(r, i, vecWeight)
+	}
+	for i, r := range text {
+		add(sqlc.SearchChunksRow{ID: r.ID, SourceID: r.SourceID, ClientID: r.ClientID, ChunkNo: r.ChunkNo, Content: r.Content, Title: r.Title, DocumentID: r.DocumentID, Kind: r.Kind}, i, textWeight)
+	}
+	out := make([]cand, 0, len(order))
+	for _, id := range order {
+		out = append(out, *byID[id])
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].score > out[j].score })
+	if len(out) > k {
+		out = out[:k]
+	}
+	rows := make([]sqlc.SearchChunksRow, len(out))
+	for i, x := range out {
+		x.row.Score = float32(x.score / ((vecWeight + textWeight) / (c + 1)))
+		rows[i] = x.row
+	}
+	return rows
 }
 
 func (s *Service) recordUsage(ctx context.Context, firmID uuid.UUID, op string, u *aiclient.Usage) {

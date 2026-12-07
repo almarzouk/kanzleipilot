@@ -27,6 +27,7 @@ type Config struct {
 	SeedPassword   string // password for the non-demo seed accounts (never published)
 	Location       *time.Location
 	MaxUploadBytes int64
+	LoginPerMinute int // sign-in attempts per client IP and minute
 }
 
 func Load() (*Config, error) {
@@ -50,6 +51,7 @@ func Load() (*Config, error) {
 		SeedPassword:   os.Getenv("SEED_PASSWORD"),
 		Location:       loc,
 		MaxUploadBytes: int64(getInt("MAX_UPLOAD_MB", 15)) << 20,
+		LoginPerMinute: getInt("LOGIN_RATE_PER_MINUTE", 10),
 	}
 	c.CookieSecure = getBool("COOKIE_SECURE", c.Env == "production")
 	return c, c.validate()
