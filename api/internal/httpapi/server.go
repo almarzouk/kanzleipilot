@@ -43,7 +43,7 @@ func New(svc *service.Service, cfg *config.Config, log *slog.Logger) http.Handle
 		uploadLimit: newLimiter(60, time.Minute),
 	}
 	r := chi.NewRouter()
-	r.Use(withRequestID, withClientIP, withLogging(log), withSecurityHeaders)
+	r.Use(withRequestID, withClientIP(cfg.TrustPrivateProxies), withLogging(log), withSecurityHeaders)
 	r.Get("/health", s.health)
 	r.Route("/internal/v1", s.internalRoutes)
 	r.Group(func(r chi.Router) {

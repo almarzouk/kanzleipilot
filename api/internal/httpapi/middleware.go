@@ -71,15 +71,23 @@ func withRequestID(next http.Handler) http.Handler {
 	})
 }
 
-// realIP trusts X-Forwarded-For only when the direct peer is a loopback proxy
-// (the Next.js dev server or the local reverse proxy).
-func withClientIP(next http.Handler) http.Handler {
+// withClientIP trusts X-Forwarded-For only when the direct peer is a proxy we
+// run ourselves: loopback (Next.js dev server) and, when trustPrivate is set,
+// a private address (the reverse proxy container on the Docker network).
+// The last entry is the one that proxy appended.
+func withClientIP(trustPrivate bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return clientIPHandler(next, trustPrivate)
+	}
+}
+
+func clientIPHandler(next http.Handler, trustPrivate bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
 			host = r.RemoteAddr
 		}
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || (trustPrivate && ip.IsPrivate())) {
 			if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 				parts := strings.Split(xff, ",")
 				if cand := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(cand) != nil {

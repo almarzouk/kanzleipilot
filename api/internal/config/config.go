@@ -11,23 +11,24 @@ import (
 )
 
 type Config struct {
-	Env            string // development | test | production
-	HTTPAddr       string
-	DatabaseURL    string
-	JWTSecret      []byte
-	InternalToken  string // shared secret between API and AI service
-	AIServiceURL   string
-	StorageDir     string
-	PublicOrigin   string // e.g. https://kanzleipilot.example.de, used for Origin checks
-	CookieSecure   bool
-	AccessTTL      time.Duration
-	RefreshTTL     time.Duration
-	DemoMode       bool   // nightly reset + demo banner
-	DemoResetAt    string // HH:MM Europe/Berlin
-	SeedPassword   string // password for the non-demo seed accounts (never published)
-	Location       *time.Location
-	MaxUploadBytes int64
-	LoginPerMinute int // sign-in attempts per client IP and minute
+	Env                 string // development | test | production
+	HTTPAddr            string
+	DatabaseURL         string
+	JWTSecret           []byte
+	InternalToken       string // shared secret between API and AI service
+	AIServiceURL        string
+	StorageDir          string
+	PublicOrigin        string // e.g. https://kanzleipilot.example.de, used for Origin checks
+	CookieSecure        bool
+	AccessTTL           time.Duration
+	RefreshTTL          time.Duration
+	DemoMode            bool   // nightly reset + demo banner
+	DemoResetAt         string // HH:MM Europe/Berlin
+	SeedPassword        string // password for the non-demo seed accounts (never published)
+	Location            *time.Location
+	MaxUploadBytes      int64
+	TrustPrivateProxies bool
+	LoginPerMinute      int // sign-in attempts per client IP and minute
 }
 
 func Load() (*Config, error) {
@@ -52,6 +53,8 @@ func Load() (*Config, error) {
 		Location:       loc,
 		MaxUploadBytes: int64(getInt("MAX_UPLOAD_MB", 15)) << 20,
 		LoginPerMinute: getInt("LOGIN_RATE_PER_MINUTE", 10),
+		// Behind a reverse proxy on a private container network.
+		TrustPrivateProxies: getBool("TRUST_PRIVATE_PROXIES", false),
 	}
 	c.CookieSecure = getBool("COOKIE_SECURE", c.Env == "production")
 	return c, c.validate()

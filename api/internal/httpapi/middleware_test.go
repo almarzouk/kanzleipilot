@@ -86,7 +86,7 @@ func TestOriginCheck(t *testing.T) {
 
 func TestClientIPTrustsProxyOnlyFromLoopback(t *testing.T) {
 	var got string
-	h := withClientIP(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = clientIP(r.Context()) }))
+	h := withClientIP(false)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = clientIP(r.Context()) }))
 	r := httptest.NewRequest("GET", "/", nil)
 	r.RemoteAddr = "203.0.113.9:5555"
 	r.Header.Set("X-Forwarded-For", "1.2.3.4")
@@ -154,4 +154,25 @@ func containsAny(s, chars string) bool {
 		}
 	}
 	return false
+}
+
+func TestClientIPTrustsPrivateProxyWhenEnabled(t *testing.T) {
+	var got string
+	inner := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = clientIP(r.Context()) })
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "172.18.0.5:443"
+	r.Header.Set("X-Forwarded-For", "198.51.100.7")
+	withClientIP(false)(inner).ServeHTTP(httptest.NewRecorder(), r)
+	if got != "172.18.0.5" {
+		t.Fatalf("private proxy trusted without opt-in: %s", got)
+	}
+	withClientIP(true)(inner).ServeHTTP(httptest.NewRecorder(), r)
+	if got != "198.51.100.7" {
+		t.Fatalf("private proxy ignored: %s", got)
+	}
+	r.RemoteAddr = "203.0.113.9:5555"
+	withClientIP(true)(inner).ServeHTTP(httptest.NewRecorder(), r)
+	if got != "203.0.113.9" {
+		t.Fatalf("public peer trusted: %s", got)
+	}
 }

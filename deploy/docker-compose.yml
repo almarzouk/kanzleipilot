@@ -15,6 +15,7 @@ services:
       STORAGE_DIR: /data/storage
       AI_SERVICE_URL: http://kanzleipilot-ai:8090
       COOKIE_SECURE: "true"
+      TRUST_PRIVATE_PROXIES: "true"
     volumes:
       - storage:/data
     networks: [edge]
