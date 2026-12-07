@@ -1,0 +1,34 @@
+# secrets and local state
+.env
+.env.*
+!.env.example
+*.pem
+var/
+storage/
+# tooling
+.claude/
+.cursor/
+.codex/
+CLAUDE.md
+AGENTS.md
+.DS_Store
+# go
+api/bin/
+*.test
+coverage.out
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+# node
+node_modules/
+.next/
+out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+data/
