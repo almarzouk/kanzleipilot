@@ -1,6 +1,5 @@
 // Package itest runs end-to-end tests against a real PostgreSQL with pgvector.
-// Set TEST_DATABASE_URL to a database that may be wiped, e.g.
-// postgres://kanzleipilot:...@localhost:5432/kanzleipilot_test?sslmode=disable
+// Set TEST_DATABASE_URL to a disposable database (it is wiped) with pgvector.
 package itest
 
 import (
