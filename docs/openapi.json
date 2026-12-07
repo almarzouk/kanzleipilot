@@ -12591,11 +12591,7 @@
                   }
                 },
                 "required": [
-                  "files",
-                  "client_id",
-                  "tax_year",
-                  "channel",
-                  "request_item_id"
+                  "files"
                 ],
                 "type": "object"
               }
