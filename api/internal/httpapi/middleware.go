@@ -135,6 +135,10 @@ func withLogging(log *slog.Logger) func(http.Handler) http.Handler {
 						writeProblem(sw, newProblem(500, "internal", "Ein unerwarteter Fehler ist aufgetreten."))
 					}
 				}
+				// Empty polls of the AI worker every few seconds would drown the log.
+				if sw.status == http.StatusNoContent && r.URL.Path == "/internal/v1/jobs/claim" {
+					return
+				}
 				// Only the path is logged: query strings may carry search terms with personal data.
 				log.InfoContext(r.Context(), "http", "method", r.Method, "path", r.URL.Path, "status", sw.status,
 					"bytes", sw.bytes, "ms", time.Since(start).Milliseconds(), "request_id", requestID(r.Context()))

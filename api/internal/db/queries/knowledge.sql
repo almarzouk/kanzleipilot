@@ -79,10 +79,10 @@ WHERE mc.id = @id;
 -- Full-text half of the hybrid search, with the same client filter as SearchChunks.
 -- name: SearchChunksText :many
 SELECT k.id, k.source_id, k.client_id, k.chunk_no, k.content, s.title, s.document_id, s.kind,
-    ts_rank_cd(to_tsvector('german', k.content), to_tsquery('german', @query::text))::real AS score
+    ts_rank_cd(to_tsvector('german', translate(k.content, '-./', '   ')), to_tsquery('german', @query::text))::real AS score
 FROM knowledge_chunks k JOIN knowledge_sources s ON s.id = k.source_id
 WHERE k.firm_id = @firm_id
   AND (k.client_id IS NULL OR k.client_id = sqlc.narg(client_id)::uuid)
-  AND to_tsvector('german', k.content) @@ to_tsquery('german', @query::text)
+  AND to_tsvector('german', translate(k.content, '-./', '   ')) @@ to_tsquery('german', @query::text)
 ORDER BY score DESC
 LIMIT @lim;

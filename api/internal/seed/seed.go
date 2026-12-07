@@ -100,6 +100,18 @@ func Run(ctx context.Context, base *service.Service, opt Options) (*Result, erro
 		{"deadlines", s.deadlines}, {"documents", s.documents}, {"exports", s.exports}, {"assessments", s.assessments},
 		{"requests", s.requestsMessagesTasks}, {"time", s.timeAndFees}, {"knowledge", s.knowledge}, {"finish", s.finish},
 	}
+	// Pause the worker queue for the whole run (see ClaimJob).
+	lockConn, err := s.svc.Store.Pool.Acquire(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("seed: acquire lock connection: %w", err)
+	}
+	defer lockConn.Release()
+	if _, err := lockConn.Exec(ctx, "SELECT pg_advisory_lock(7316001)"); err != nil {
+		return nil, fmt.Errorf("seed: pause queue: %w", err)
+	}
+	defer func() {
+		_, _ = lockConn.Exec(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock(7316001)")
+	}()
 	for _, st := range steps {
 		t := time.Now()
 		if err := st.fn(ctx); err != nil {

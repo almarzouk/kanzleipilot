@@ -515,11 +515,11 @@ func (q *Queries) SearchChunks(ctx context.Context, arg SearchChunksParams) ([]S
 
 const searchChunksText = `-- name: SearchChunksText :many
 SELECT k.id, k.source_id, k.client_id, k.chunk_no, k.content, s.title, s.document_id, s.kind,
-    ts_rank_cd(to_tsvector('german', k.content), to_tsquery('german', $1::text))::real AS score
+    ts_rank_cd(to_tsvector('german', translate(k.content, '-./', '   ')), to_tsquery('german', $1::text))::real AS score
 FROM knowledge_chunks k JOIN knowledge_sources s ON s.id = k.source_id
 WHERE k.firm_id = $2
   AND (k.client_id IS NULL OR k.client_id = $3::uuid)
-  AND to_tsvector('german', k.content) @@ to_tsquery('german', $1::text)
+  AND to_tsvector('german', translate(k.content, '-./', '   ')) @@ to_tsquery('german', $1::text)
 ORDER BY score DESC
 LIMIT $4
 `

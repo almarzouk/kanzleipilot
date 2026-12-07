@@ -138,9 +138,11 @@ WHERE b.client_id = @client_id ORDER BY b.created_at DESC LIMIT 50;
 -- The worker claims one job at a time; SKIP LOCKED lets several workers run
 -- side by side without taking the same job.
 -- name: ClaimJob :one
+-- Workers take the queue lock shared; the seeder holds it exclusively while it
+-- rebuilds the data, so a live worker cannot grab jobs the seeder processes itself.
 UPDATE extraction_jobs SET status = 'running', attempts = attempts + 1, worker = @worker,
     started_at = now(), locked_until = now() + interval '5 minutes'
-WHERE id = (
+WHERE pg_try_advisory_xact_lock_shared(7316001) AND id = (
     SELECT j.id FROM extraction_jobs j WHERE j.status = 'queued'
     ORDER BY j.queued_at FOR UPDATE SKIP LOCKED LIMIT 1
 )

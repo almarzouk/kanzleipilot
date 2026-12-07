@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -22,6 +23,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/almarzouk/kanzleipilot/api/internal/access"
 	"github.com/almarzouk/kanzleipilot/api/internal/config"
@@ -258,7 +260,8 @@ func TestClerkSeesAssignedClientsOnly(t *testing.T) {
 		t.Fatalf("clerk sees %d of %s clients", page.Total, all)
 	}
 	other := q(t, `SELECT c.id::text FROM clients c WHERE NOT EXISTS (SELECT 1 FROM client_assignments a JOIN users u ON u.id = a.user_id
-		WHERE a.client_id = c.id AND u.email = 'demo.sachbearbeiter@lindner-partner.example') LIMIT 1`)
+		WHERE a.client_id = c.id AND u.email = 'demo.sachbearbeiter@lindner-partner.example')
+		AND EXISTS (SELECT 1 FROM documents d WHERE d.client_id = c.id) LIMIT 1`)
 	if code, _ := c.do("GET", "/api/v1/clients/"+other, nil); code != 403 {
 		t.Fatalf("unassigned client = %d, want 403", code)
 	}
@@ -484,5 +487,28 @@ func TestNoMessageReachesClientWithoutApproval(t *testing.T) {
 	_ = sachb
 	if q(t, `SELECT count(*)::text FROM letter_drafts WHERE kind = 'objection' AND status = 'draft'`) == "0" {
 		t.Fatal("seed should contain objection drafts awaiting approval")
+	}
+}
+
+// While the seeder rebuilds the data it holds the queue lock, and a live
+// worker must not claim anything (it would steal jobs the seeder processes).
+func TestWorkerPausedDuringSeed(t *testing.T) {
+	need(t)
+	ctx := context.Background()
+	conn, err := env.svc.Store.Pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock(7316001)"); err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Exec(ctx, "SELECT pg_advisory_unlock(7316001)")
+	if _, err := env.svc.Store.Pool.Exec(ctx, `INSERT INTO extraction_jobs (document_id, status)
+		SELECT id, 'queued' FROM documents WHERE NOT EXISTS (SELECT 1 FROM extraction_jobs j WHERE j.document_id = documents.id AND j.status = 'queued') LIMIT 1`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.svc.Store.ClaimJob(ctx, "itest"); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("claim during seed: want no rows, got %v", err)
 	}
 }

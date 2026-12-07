@@ -17,6 +17,8 @@ from .providers import Chunk, Router
 from .worker import Worker
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+# httpx logs every worker poll at INFO.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 state: dict = {}
 

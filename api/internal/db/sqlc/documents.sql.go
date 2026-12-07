@@ -15,7 +15,7 @@ import (
 const claimJob = `-- name: ClaimJob :one
 UPDATE extraction_jobs SET status = 'running', attempts = attempts + 1, worker = $1,
     started_at = now(), locked_until = now() + interval '5 minutes'
-WHERE id = (
+WHERE pg_try_advisory_xact_lock_shared(7316001) AND id = (
     SELECT j.id FROM extraction_jobs j WHERE j.status = 'queued'
     ORDER BY j.queued_at FOR UPDATE SKIP LOCKED LIMIT 1
 )
@@ -24,6 +24,8 @@ RETURNING id, document_id, kind, status, attempts, worker, error, locked_until, 
 
 // The worker claims one job at a time; SKIP LOCKED lets several workers run
 // side by side without taking the same job.
+// Workers take the queue lock shared; the seeder holds it exclusively while it
+// rebuilds the data, so a live worker cannot grab jobs the seeder processes itself.
 func (q *Queries) ClaimJob(ctx context.Context, worker string) (ExtractionJob, error) {
 	row := q.db.QueryRow(ctx, claimJob, worker)
 	var i ExtractionJob
