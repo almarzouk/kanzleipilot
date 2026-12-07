@@ -1,0 +1,10 @@
+{
+  "name": "KanzleiPilot",
+  "short_name": "KanzleiPilot",
+  "lang": "de",
+  "start_url": "/portal",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#1f4e8c",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
