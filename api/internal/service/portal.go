@@ -14,6 +14,7 @@ type PortalHome struct {
 	Counts     sqlc.PortalCountsRow              `json:"counts"`
 	Deadlines  []sqlc.PortalUpcomingDeadlinesRow `json:"deadlines"`
 	Requests   []sqlc.PortalOpenRequestsRow      `json:"requests"`
+	Tasks      []sqlc.PortalOpenTasksRow         `json:"tasks"`
 }
 
 // GetPortalHome is the Mandant start page; the client always comes from the
@@ -35,6 +36,9 @@ func (s *Service) GetPortalHome(ctx context.Context, p access.Principal) (*Porta
 		return nil, err
 	}
 	if h.Requests, err = s.Store.PortalOpenRequests(ctx, cid); err != nil {
+		return nil, err
+	}
+	if h.Tasks, err = s.Store.PortalOpenTasks(ctx, &cid); err != nil {
 		return nil, err
 	}
 	return h, nil

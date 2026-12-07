@@ -16,3 +16,8 @@ SELECT r.id, r.title, r.due_on,
     (SELECT count(*) FROM document_request_items i WHERE i.request_id = r.id AND i.fulfilled_at IS NULL)::int AS open_items
 FROM document_requests r WHERE r.client_id = @client_id AND r.status = 'open'
 ORDER BY r.due_on NULLS LAST LIMIT 10;
+
+-- name: PortalOpenTasks :many
+SELECT id, title, description, due_on, priority FROM tasks
+WHERE client_id = @client_id AND audience = 'client' AND status IN ('open','in_progress')
+ORDER BY due_on NULLS LAST, created_at LIMIT 20;

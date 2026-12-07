@@ -81,6 +81,46 @@ func (q *Queries) PortalOpenRequests(ctx context.Context, clientID uuid.UUID) ([
 	return items, nil
 }
 
+const portalOpenTasks = `-- name: PortalOpenTasks :many
+SELECT id, title, description, due_on, priority FROM tasks
+WHERE client_id = $1 AND audience = 'client' AND status IN ('open','in_progress')
+ORDER BY due_on NULLS LAST, created_at LIMIT 20
+`
+
+type PortalOpenTasksRow struct {
+	ID          uuid.UUID  `json:"id"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	DueOn       *time.Time `json:"due_on"`
+	Priority    string     `json:"priority"`
+}
+
+func (q *Queries) PortalOpenTasks(ctx context.Context, clientID *uuid.UUID) ([]PortalOpenTasksRow, error) {
+	rows, err := q.db.Query(ctx, portalOpenTasks, clientID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PortalOpenTasksRow{}
+	for rows.Next() {
+		var i PortalOpenTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Description,
+			&i.DueOn,
+			&i.Priority,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const portalUpcomingDeadlines = `-- name: PortalUpcomingDeadlines :many
 SELECT id, title, period_label, due_on FROM deadlines
 WHERE client_id = $1 AND status = 'open' AND due_on >= current_date

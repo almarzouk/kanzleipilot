@@ -93,7 +93,7 @@ func (r *Runner) daily(ctx context.Context) {
 			continue
 		}
 		body := fmt.Sprintf("%s – %s, fällig am %s", d.ClientName, strings.TrimSpace(d.Title+" "+d.PeriodLabel), d.DueOn.Format("02.01.2006"))
-		_ = r.Store.InsertNotification(ctx, sqlc.InsertNotificationParams{UserID: *d.AssigneeID, Kind: "deadline", Title: "Frist rückt näher", Body: body, Link: "/kanzlei/fristen"})
+		_ = r.Store.InsertNotification(ctx, sqlc.InsertNotificationParams{UserID: *d.AssigneeID, Kind: "deadline", Title: "Frist rückt näher", Body: body, Link: "/fristen"})
 	}
 	if err := r.Store.DeleteExpiredRefreshTokens(ctx); err != nil {
 		r.Log.Error("cleanup tokens", "err", err)

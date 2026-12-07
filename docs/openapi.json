@@ -7576,6 +7576,15 @@
               "array",
               "null"
             ]
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/PortalOpenTasksRow"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7584,7 +7593,8 @@
           "advisor",
           "counts",
           "deadlines",
-          "requests"
+          "requests",
+          "tasks"
         ],
         "type": "object"
       },
@@ -7614,6 +7624,38 @@
           "title",
           "due_on",
           "open_items"
+        ],
+        "type": "object"
+      },
+      "PortalOpenTasksRow": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "due_on",
+          "priority"
         ],
         "type": "object"
       },
