@@ -173,12 +173,13 @@ func (s *Service) CreateFeeInvoice(ctx context.Context, p access.Principal, in F
 			net += total
 		}
 		for _, f := range in.FlatFees {
-			lines = append(lines, sqlc.InsertFeeInvoiceLineParams{Position: int32(len(lines) + 1), Description: f.Description, QuantityMilli: 1000, Unit: "pauschal", UnitCents: f.NetCents, TotalCents: f.NetCents})
+			lines = append(lines, sqlc.InsertFeeInvoiceLineParams{Position: int32(len(lines) + 1), //nolint:gosec // a handful of lines
+				Description: f.Description, QuantityMilli: 1000, Unit: "pauschal", UnitCents: f.NetCents, TotalCents: f.NetCents})
 			net += f.NetCents
 		}
 		vat := domain.VATOnNet(net, 190)
 		issued := s.today()
-		seq, err := q.NextFeeInvoiceNo(ctx, sqlc.NextFeeInvoiceNoParams{FirmID: p.FirmID, Year: int32(issued.Year())})
+		seq, err := q.NextFeeInvoiceNo(ctx, sqlc.NextFeeInvoiceNoParams{FirmID: p.FirmID, Year: int32(issued.Year())}) //nolint:gosec // calendar year
 		if err != nil {
 			return err
 		}
@@ -236,7 +237,7 @@ func (s *Service) CancelFeeInvoice(ctx context.Context, p access.Principal, id u
 			return conflict("Die Rechnung wurde bereits geändert.")
 		}
 		issued := s.today()
-		seq, err := q.NextFeeInvoiceNo(ctx, sqlc.NextFeeInvoiceNoParams{FirmID: p.FirmID, Year: int32(issued.Year())})
+		seq, err := q.NextFeeInvoiceNo(ctx, sqlc.NextFeeInvoiceNoParams{FirmID: p.FirmID, Year: int32(issued.Year())}) //nolint:gosec // calendar year
 		if err != nil {
 			return err
 		}

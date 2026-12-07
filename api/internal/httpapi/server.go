@@ -33,8 +33,12 @@ type Server struct {
 
 // New builds the full HTTP handler.
 func New(svc *service.Service, cfg *config.Config, log *slog.Logger) http.Handler {
+	loginRate := cfg.LoginPerMinute
+	if loginRate <= 0 {
+		loginRate = 10
+	}
 	s := &Server{svc: svc, cfg: cfg, log: log,
-		loginLimit:  newLimiter(max(1, cfg.LoginPerMinute), time.Minute),
+		loginLimit:  newLimiter(loginRate, time.Minute),
 		userLimit:   newLimiter(30, time.Minute),
 		uploadLimit: newLimiter(60, time.Minute),
 	}
@@ -135,7 +139,7 @@ type ClientPath struct {
 }
 
 type PageQuery struct {
-	Page    int `query:"page" minimum:"1" default:"1"`
+	Page    int `query:"page" minimum:"1" maximum:"10000" default:"1"`
 	PerPage int `query:"per_page" minimum:"1" maximum:"100" default:"25"`
 }
 

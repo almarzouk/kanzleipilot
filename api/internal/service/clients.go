@@ -186,7 +186,8 @@ func (s *Service) CreateClient(ctx context.Context, p access.Principal, in Clien
 			}
 		}
 		year := s.today().Year()
-		if _, err := q.UpsertTaxYear(ctx, sqlc.UpsertTaxYearParams{ClientID: c.ID, Year: int32(year), Status: "open", Declared: json.RawMessage("{}")}); err != nil {
+		if _, err := q.UpsertTaxYear(ctx, sqlc.UpsertTaxYearParams{ClientID: c.ID, Year: int32(year), //nolint:gosec // calendar year
+			Status: "open", Declared: json.RawMessage("{}")}); err != nil {
 			return err
 		}
 		if _, err := s.generateDeadlines(ctx, q, p.FirmID, c.ID, year); err != nil {
@@ -279,7 +280,8 @@ func (s *Service) UpsertTaxYear(ctx context.Context, p access.Principal, clientI
 		in.Declared = map[string]int64{}
 	}
 	b, _ := json.Marshal(in.Declared)
-	ty, err := s.Store.UpsertTaxYear(ctx, sqlc.UpsertTaxYearParams{ClientID: clientID, Year: int32(year), Status: in.Status, Declared: b, FiledAt: in.FiledAt.ptr(), Notes: in.Notes})
+	ty, err := s.Store.UpsertTaxYear(ctx, sqlc.UpsertTaxYearParams{ClientID: clientID, Year: int32(year), //nolint:gosec // calendar year
+		Status: in.Status, Declared: b, FiledAt: in.FiledAt.ptr(), Notes: in.Notes})
 	if err == nil {
 		s.audit(ctx, nil, p, "tax_year.saved", "tax_year", ty.ID, &clientID, map[string]any{"year": year, "status": in.Status})
 	}

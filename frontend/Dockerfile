@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 
 FROM deps AS build
-ARG API_URL=http://bestellportal-api:4310
+ARG API_URL=http://kanzleipilot-api:8080
 ARG NEXT_PUBLIC_DEMO_MODE=false
 ENV API_URL=$API_URL NEXT_PUBLIC_DEMO_MODE=$NEXT_PUBLIC_DEMO_MODE NEXT_TELEMETRY_DISABLED=1
 COPY . .

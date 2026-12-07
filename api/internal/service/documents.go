@@ -150,7 +150,7 @@ func (s *Service) Upload(ctx context.Context, p access.Principal, in UploadInput
 	retention := time.Date(s.today().Year()+int(settings.RetentionYears), 12, 31, 0, 0, 0, 0, time.UTC)
 	var docs []sqlc.Document
 	err = s.Store.Tx(ctx, func(q *sqlc.Queries) error {
-		batch, err := q.CreateUploadBatch(ctx, sqlc.CreateUploadBatchParams{ClientID: in.ClientID, UploadedBy: p.UserID, Channel: in.Channel, FileCount: int32(len(files))})
+		batch, err := q.CreateUploadBatch(ctx, sqlc.CreateUploadBatchParams{ClientID: in.ClientID, UploadedBy: p.UserID, Channel: in.Channel, FileCount: int32(len(files))}) //nolint:gosec // upload count is capped
 		if err != nil {
 			return err
 		}

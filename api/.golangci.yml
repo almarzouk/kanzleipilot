@@ -1,0 +1,41 @@
+version: "2"
+linters:
+  default: standard
+  enable: [gosec, bodyclose, unconvert]
+  settings:
+    errcheck:
+      exclude-functions:
+        - (io.Closer).Close
+        - (*os.File).Close
+        - (io.ReadCloser).Close
+        - (*mime/multipart.Writer).Close
+    staticcheck:
+      # User-facing error messages are German sentences on purpose.
+      checks: ["all", "-ST1005", "-ST1000", "-ST1003", "-ST1020", "-ST1021", "-ST1022"]
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [errcheck, gosec, bodyclose]
+      # Synthetic demo data: deterministic math/rand and small bounded ints are intended.
+      - path: internal/seed/
+        linters: [gosec]
+        text: "G404|G115"
+      # Close errors are covered by errcheck's exclude list above.
+      - linters: [gosec]
+        text: "G104"
+      # Secure is set from COOKIE_SECURE (true in production); HttpOnly and SameSite are always set.
+      - path: internal/httpapi/auth.go
+        linters: [gosec]
+        text: "G124"
+      # The year is range-checked (2015..2100) right before the conversion.
+      - path: internal/httpapi/documents.go
+        linters: [gosec]
+        text: "G109"
+      # Argon2 key length comes from our own encoded hash (32 bytes).
+      - path: internal/auth/password.go
+        linters: [gosec]
+        text: "G115"
+      # Storage keys are validated by Local.path, which rejects anything outside the root.
+      - path: internal/storage/storage.go
+        linters: [gosec]
+        text: "G304"

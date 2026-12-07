@@ -67,7 +67,10 @@ def test_assessment_parsing():
 def test_classifier_maps_charts():
     s3 = suggest("SKR03", "Aral Tankstelle Diesel")
     s4 = suggest("SKR04", "Aral Tankstelle Diesel")
+    assert s3 is not None and s4 is not None
     assert (s3.account, s4.account, s3.tax_key) == ("4530", "6530", "9")
-    assert suggest("SKR03", "Kraftstoffkosten Oktober").account == "4530"
+    fuel = suggest("SKR03", "Kraftstoffkosten Oktober")
+    assert fuel is not None and fuel.account == "4530"
     assert suggest("SKR03", "Völlig unbekannt") is None
-    assert suggest("SKR03", "Gewerbemiete Büroräume").tax_key == "0"
+    rent = suggest("SKR03", "Gewerbemiete Büroräume")
+    assert rent is not None and rent.tax_key == "0"

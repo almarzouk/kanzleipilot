@@ -192,15 +192,22 @@ type Page[T any] struct {
 	PerPage int   `json:"per_page"`
 }
 
+// MaxPage keeps OFFSET well inside int32.
+const MaxPage = 10000
+
 // PageReq is a validated page request.
 type PageReq struct{ Page, PerPage int }
 
-func (r PageReq) Limit() int32  { return int32(r.PerPage) }
-func (r PageReq) Offset() int32 { return int32((r.Page - 1) * r.PerPage) }
+// Limit and Offset are bounded by NewPageReq (≤100 and ≤ 999,900).
+func (r PageReq) Limit() int32  { return int32(r.PerPage) }                //nolint:gosec // bounded
+func (r PageReq) Offset() int32 { return int32((r.Page - 1) * r.PerPage) } //nolint:gosec // bounded
 
 func NewPageReq(page, perPage int) PageReq {
 	if page < 1 {
 		page = 1
+	}
+	if page > MaxPage {
+		page = MaxPage
 	}
 	if perPage < 1 || perPage > 100 {
 		perPage = 25

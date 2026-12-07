@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -127,10 +126,4 @@ func (s *Service) GetAIInsights(ctx context.Context, p access.Principal, days in
 		out.AcceptanceRate = float64(acc) / float64(decided)
 	}
 	return out, nil
-}
-
-// startOfDay is used by background jobs and tests.
-func startOfDay(t time.Time, loc *time.Location) time.Time {
-	y, m, d := t.In(loc).Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, loc)
 }

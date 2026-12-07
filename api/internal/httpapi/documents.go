@@ -90,7 +90,7 @@ func (s *Server) registerDocuments(api huma.API) {
 		}
 		f := service.DocumentFilter{ClientID: cid, Status: in.Status, DocType: in.DocType, Q: in.Q}
 		if in.TaxYear > 0 {
-			y := int32(in.TaxYear)
+			y := int32(in.TaxYear) //nolint:gosec // validated 0..2100
 			f.TaxYear = &y
 		}
 		return s.svc.ListDocuments(ctx, p, f, in.req())

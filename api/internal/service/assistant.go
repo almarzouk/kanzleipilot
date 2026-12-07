@@ -136,10 +136,10 @@ func (s *Service) Retrieve(ctx context.Context, firmID uuid.UUID, clientID *uuid
 	if len(probes) == 0 || probes[0].embedder != domain.EmbedderHashingV1 {
 		probes = append(probes, probe{domain.EmbedderHashingV1, domain.HashEmbed(question)})
 	}
-	pool := k * 4
+	pool := int32(min(max(k, 1), 50) * 4) //nolint:gosec // bounded to 4..200
 	var vec []sqlc.SearchChunksRow
 	for _, pr := range probes {
-		rows, err := s.Store.SearchChunks(ctx, sqlc.SearchChunksParams{Query: pgvector.NewVector(pr.vec), FirmID: firmID, Embedder: pr.embedder, ClientID: clientID, Lim: int32(pool)})
+		rows, err := s.Store.SearchChunks(ctx, sqlc.SearchChunksParams{Query: pgvector.NewVector(pr.vec), FirmID: firmID, Embedder: pr.embedder, ClientID: clientID, Lim: pool})
 		if err != nil {
 			return nil, err
 		}
@@ -154,7 +154,7 @@ func (s *Service) Retrieve(ctx context.Context, firmID uuid.UUID, clientID *uuid
 	}
 	var text []sqlc.SearchChunksTextRow
 	if q := ftsQuery(question); q != "" {
-		rows, err := s.Store.SearchChunksText(ctx, sqlc.SearchChunksTextParams{Query: q, FirmID: firmID, ClientID: clientID, Lim: int32(pool)})
+		rows, err := s.Store.SearchChunksText(ctx, sqlc.SearchChunksTextParams{Query: q, FirmID: firmID, ClientID: clientID, Lim: pool})
 		if err != nil {
 			return nil, err
 		}

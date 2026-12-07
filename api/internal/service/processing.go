@@ -159,7 +159,7 @@ func (s *Service) IngestJobResult(ctx context.Context, jobID uuid.UUID, r JobRes
 		var taxYear = doc.TaxYear
 		fields := fieldMap(r.Fields)
 		if d, err := time.Parse("2006-01-02", fields["invoice_date"]); err == nil && taxYear == nil {
-			y := int32(d.Year())
+			y := int32(d.Year()) //nolint:gosec // calendar year
 			taxYear = &y
 		}
 		if _, err := q.SetDocumentMeta(ctx, sqlc.SetDocumentMetaParams{ID: doc.ID, FirmID: doc.FirmID, Title: title, DocType: r.DocType, TaxYear: taxYear}); err != nil {

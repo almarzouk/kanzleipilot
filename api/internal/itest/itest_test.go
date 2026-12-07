@@ -72,7 +72,7 @@ func TestMain(m *testing.M) {
 	files, _ := storage.NewLocal(dir)
 	loc, _ := time.LoadLocation("Europe/Berlin")
 	cfg := &config.Config{Env: "test", JWTSecret: []byte("itest-secret-0123456789-0123456789-abc"), InternalToken: internal, PublicOrigin: origin,
-		AccessTTL: 15 * time.Minute, RefreshTTL: 24 * time.Hour, DemoMode: true, DemoResetAt: "03:30", SeedPassword: password, Location: loc, MaxUploadBytes: 15 << 20}
+		AccessTTL: 15 * time.Minute, RefreshTTL: 24 * time.Hour, DemoMode: true, DemoResetAt: "03:30", SeedPassword: password, Location: loc, MaxUploadBytes: 15 << 20, LoginPerMinute: 1000}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	svc := service.New(db.NewStore(pool), files, nil, cfg, log)
 	if _, err := seed.Run(ctx, svc, seed.Options{Password: password, Clients: 16, Log: log}); err != nil {

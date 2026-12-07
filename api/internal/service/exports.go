@@ -144,7 +144,8 @@ func (s *Service) CreateExport(ctx context.Context, p access.Principal, in Expor
 			return err
 		}
 		exp, err = q.CreateDatevExport(ctx, sqlc.CreateDatevExportParams{FirmID: p.FirmID, ClientID: in.ClientID, PeriodFrom: dateOnly(in.PeriodFrom.Time), PeriodTo: dateOnly(in.PeriodTo.Time),
-			EntryCount: int32(len(entries)), TotalCents: total, Sha256: hex.EncodeToString(sum[:]), StorageKey: key, Supersedes: in.Supersedes, CreatedBy: p.UserID})
+			EntryCount: int32(len(entries)), //nolint:gosec // export size is bounded
+			TotalCents: total, Sha256: hex.EncodeToString(sum[:]), StorageKey: key, Supersedes: in.Supersedes, CreatedBy: p.UserID})
 		if err != nil {
 			_ = s.Files.Delete(key)
 			return err

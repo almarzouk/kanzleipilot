@@ -138,11 +138,7 @@ func BuildDatevCSV(h DatevHeader, lines []DatevLine) ([]byte, []string, error) {
 	rendered := make([]string, 0, len(lines))
 	var buf strings.Builder
 	buf.WriteString(h.Line() + "\r\n")
-	caps := make([]string, len(DatevColumns))
-	for i, c := range DatevColumns {
-		caps[i] = c
-	}
-	buf.WriteString(strings.Join(caps, ";") + "\r\n")
+	buf.WriteString(strings.Join(DatevColumns, ";") + "\r\n")
 	for i, l := range lines {
 		if l.DocumentDate.Before(h.PeriodFrom) || l.DocumentDate.After(h.PeriodTo) {
 			return nil, nil, fmt.Errorf("Zeile %d: Belegdatum außerhalb des Zeitraums", i+1)

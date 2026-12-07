@@ -1,6 +1,9 @@
+from typing import Any
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app import main
 from app.config import Settings, get_settings
@@ -13,7 +16,7 @@ TOKEN = "test-internal-token-0123456789"
 
 @pytest.fixture
 def client(monkeypatch):
-    settings = Settings(internal_token=TOKEN, llm_provider="mock", worker_enabled=False)
+    settings = Settings(internal_token=SecretStr(TOKEN), llm_provider="mock", worker_enabled=False)
     main.app.dependency_overrides[get_settings] = lambda: settings
     monkeypatch.setattr(main, "get_settings", lambda: settings)
     main.state.clear()
@@ -72,7 +75,7 @@ def test_budget_blocks_paid_provider():
     assert b.allows()
     b.add(1_000_000)
     assert not b.allows()
-    r = Router(Settings(llm_provider="openai", openai_api_key=""))
+    r = Router(Settings(llm_provider="openai", openai_api_key=SecretStr("")))
     assert r.pick(True).name == "mock"  # no key → never paid
 
 
@@ -80,7 +83,7 @@ def test_worker_round_trip(tmp_path):
     from pathlib import Path
 
     pdf = (Path(__file__).parent / "fixtures" / "eingangsrechnung.pdf").read_bytes()
-    posted = {}
+    posted: dict[str, Any] = {}
 
     def handler(req: httpx.Request) -> httpx.Response:
         assert req.headers["authorization"] == f"Bearer {TOKEN}"
@@ -108,7 +111,7 @@ def test_worker_round_trip(tmp_path):
             return httpx.Response(204)
         return httpx.Response(404)
 
-    s = Settings(internal_token=TOKEN, worker_enabled=False)
+    s = Settings(internal_token=SecretStr(TOKEN), worker_enabled=False)
     http = httpx.Client(
         base_url="http://api/internal/v1",
         headers={"Authorization": f"Bearer {TOKEN}"},

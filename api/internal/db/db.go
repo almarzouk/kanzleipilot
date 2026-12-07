@@ -94,5 +94,5 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{Pool: pool, Queries: sq
 
 // Tx runs fn inside a transaction with a Queries bound to it.
 func (s *Store) Tx(ctx context.Context, fn func(q *sqlc.Queries) error) error {
-	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error { return fn(s.Queries.WithTx(tx)) })
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error { return fn(s.WithTx(tx)) })
 }
