@@ -4,13 +4,9 @@
 !.env.example
 *.pem
 var/
-storage/
-# tooling
-.claude/
-.cursor/
-.codex/
-CLAUDE.md
-AGENTS.md
+/storage/
+api/data/
+# os
 .DS_Store
 # go
 api/bin/
@@ -31,5 +27,4 @@ frontend/next-env.d.ts
 *.tsbuildinfo
 playwright-report/
 test-results/
-data/
 **/e2e/.auth/
