@@ -1,0 +1,174 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: Go API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: kp_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://ci:ci@localhost:5432/kp_test?sslmode=disable
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: api
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  ai:
+    name: AI service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy .
+      - run: uv run pytest -q
+      - run: uv run pip-audit
+
+  web:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_DEMO_MODE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    name: End-to-end
+    needs: [api, ai, web]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: kp
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: development
+      HTTP_ADDR: 127.0.0.1:8088
+      DATABASE_URL: postgres://ci:ci@localhost:5432/kp?sslmode=disable
+      AI_SERVICE_URL: http://127.0.0.1:8090
+      API_BASE_URL: http://127.0.0.1:8088
+      STORAGE_DIR: ${{ github.workspace }}/var/storage
+      PUBLIC_ORIGIN: http://localhost:3010
+      COOKIE_SECURE: "false"
+      DEMO_MODE: "true"
+      LLM_PROVIDER: mock
+      LOGIN_RATE_PER_MINUTE: "500"
+      NEXT_PUBLIC_DEMO_MODE: "true"
+      API_URL: http://127.0.0.1:8088
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Throwaway secrets
+        run: |
+          s=$(openssl rand -base64 48 | tr -d '\n'); echo "::add-mask::$s"; echo "JWT_SECRET=$s" >> "$GITHUB_ENV"
+          t=$(openssl rand -hex 24); echo "::add-mask::$t"; echo "INTERNAL_TOKEN=$t" >> "$GITHUB_ENV"
+          p=$(openssl rand -hex 12); echo "::add-mask::$p"; echo "SEED_PASSWORD=$p" >> "$GITHUB_ENV"; echo "E2E_PASSWORD=$p" >> "$GITHUB_ENV"
+      - name: Build, migrate and seed
+        working-directory: api
+        run: |
+          go build -o ../var/bin/kp-api ./cmd/api
+          go build -o ../var/bin/kpctl ./cmd/kpctl
+          ../var/bin/kpctl migrate
+          ../var/bin/kpctl seed --yes
+      - name: Start API and AI service
+        run: |
+          mkdir -p var/log
+          nohup ./var/bin/kp-api > var/log/api.log 2>&1 &
+          (cd ai && uv sync --frozen && nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8090 > ../var/log/ai.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8088/health && break; sleep 1; done
+      - name: Build and start the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          nohup npm run start > ../var/log/web.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:3010/login > /dev/null && break; sleep 1; done
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npx playwright test --project=desktop
+        working-directory: frontend
+      - if: failure()
+        run: tail -n 100 var/log/*.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

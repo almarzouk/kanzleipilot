@@ -1,0 +1,5 @@
+-- Run once as the Postgres superuser. Replace both placeholders; keep the password out of git.
+CREATE ROLE APP_USER LOGIN PASSWORD 'CHANGE_ME';
+CREATE DATABASE DB_NAME OWNER APP_USER;
+\connect DB_NAME
+CREATE EXTENSION IF NOT EXISTS vector;

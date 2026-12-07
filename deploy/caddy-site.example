@@ -1,0 +1,16 @@
+# Copy to the shared Caddy's sites folder as kanzleipilot.caddy and replace the hostname.
+kanzleipilot.example.com {
+	import security_headers
+	encode zstd gzip
+
+	# Worker endpoints are for the AI container on the internal network only.
+	@internal path /internal/*
+	respond @internal 404
+
+	handle /api/* {
+		reverse_proxy kanzleipilot-api:8080
+	}
+	handle {
+		reverse_proxy kanzleipilot-web:3000
+	}
+}
