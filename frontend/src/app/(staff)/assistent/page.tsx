@@ -373,7 +373,7 @@ function Assistant() {
         title="Assistent"
         description="Fragen an die eigenen Unterlagen. Jede Antwort nennt ihre Quellen; ohne passende Quelle sagt der Assistent das."
       />
-      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[18rem_1fr]">
         <aside className="space-y-3">
           <NewSession onCreated={(id) => lp.set({ s: id })} />
           <QueryView

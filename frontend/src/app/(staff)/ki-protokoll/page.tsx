@@ -218,7 +218,7 @@ function Insights() {
               <Stat label="Tokens 30 Tage" value={number(tokens)} />
               <Stat label="Kosten 30 Tage" value={money(total)} />
             </div>
-            <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr]">
               <Panel
                 title="Kosten pro Tag"
                 description="Externe Sprachmodelle; lokale Erkennung und Regeln kosten nichts."

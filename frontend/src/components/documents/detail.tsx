@@ -371,7 +371,7 @@ export function DocumentDetailView({ id, base }: { id: string; base: string }) {
                 )}
               </div>
             )}
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
               <div className="space-y-6 xl:sticky xl:top-[calc(var(--banner-h)+4.5rem)] xl:self-start">
                 <DocumentPreview
                   path={`/documents/${doc.id}/file`}

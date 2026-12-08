@@ -56,7 +56,7 @@ export default function PortalDocument({
                 </>
               }
             />
-            <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr]">
               <DocumentPreview
                 path={`/documents/${id}/file`}
                 mime={doc.mime_type}

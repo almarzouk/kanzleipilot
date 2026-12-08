@@ -54,7 +54,7 @@ export function ProfileView() {
           </>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr]">
         <form
           onSubmit={(e) => {
             e.preventDefault();

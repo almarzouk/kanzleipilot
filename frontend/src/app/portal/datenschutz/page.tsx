@@ -22,7 +22,7 @@ export default function PortalPrivacy() {
         title="Datenschutz"
         description="Ihre Rechte nach der DSGVO. Details in unserer Datenschutzerklärung."
       />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <Panel
           title="Meine Daten herunterladen"
           description="Sofortige Kopie Ihrer Stammdaten, Belegliste und Nachrichten als JSON-Datei (Art. 15 und 20 DSGVO)."

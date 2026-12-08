@@ -139,7 +139,7 @@ export default function Dashboard() {
                 )}
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+              <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr]">
                 <Panel
                   title="Belegeingang"
                   description="Hochgeladene Belege der letzten 14 Tage"
@@ -206,7 +206,7 @@ export default function Dashboard() {
                 </Panel>
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
                 {can("review.decide") && (
                   <Panel
                     title="Unsicherste Vorschläge"

@@ -26,6 +26,9 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("parse database url: %w", err)
 	}
 	cfg.MaxConns = 10
+	// "Today", current_date and date casts follow the firm's calendar, not the
+	// server's (containers usually run in UTC).
+	cfg.ConnConfig.RuntimeParams["timezone"] = "Europe/Berlin"
 	cfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
 		// The extension may not exist yet on a fresh database; Migrate creates it.
 		var ok bool

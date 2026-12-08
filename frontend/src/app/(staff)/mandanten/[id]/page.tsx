@@ -139,7 +139,7 @@ function Overview({ d }: { d: Detail }) {
         />
         <Stat label="Offene Fristen" value={number(s.open_deadlines)} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.4fr_1fr]">
         <Panel
           title="Stammdaten"
           actions={
@@ -299,7 +299,7 @@ function Bookings({ d }: { d: Detail }) {
           />
         </Field>
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 xl:grid-cols-[1fr_22rem]">
         <QueryView
           query={list}
           empty={<EmptyState title="Keine Buchungen im Zeitraum" />}
@@ -535,7 +535,7 @@ function Contacts({ d }: { d: Detail }) {
     { success: "Portalzugang angelegt.", invalidate: [["clients"]] },
   );
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
       <Panel
         title="Ansprechpartner"
         bodyClassName="p-0"
@@ -917,7 +917,7 @@ function Privacy({ d }: { d: Detail }) {
       />
     );
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
       <Panel
         title="Auskunft (Art. 15 DSGVO)"
         description="Alle gespeicherten Daten des Mandanten als JSON-Datei."

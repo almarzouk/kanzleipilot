@@ -625,7 +625,7 @@ function DeadlineTemplates() {
   return (
     <QueryView query={q}>
       {(rows) => (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
           {(rows ?? []).map((t) => (
             <Panel
               key={t.id}

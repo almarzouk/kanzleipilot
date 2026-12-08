@@ -113,7 +113,7 @@ export default function AssessmentDetail({
                 </>
               }
             />
-            <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.6fr_1fr]">
               <Panel
                 title="Erklärung und Bescheid im Vergleich"
                 bodyClassName="p-0"

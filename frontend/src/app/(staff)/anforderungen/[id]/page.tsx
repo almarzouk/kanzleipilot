@@ -72,7 +72,7 @@ export default function RequestDetail({
                 )
               }
             />
-            <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.5fr_1fr]">
               <Panel
                 title="Checkliste"
                 description={`${done} von ${items.length} erledigt`}

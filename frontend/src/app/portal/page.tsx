@@ -85,7 +85,7 @@ export default function PortalHome() {
               href="/portal/belege"
             />
           </div>
-          <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1.3fr_1fr]">
             <div className="space-y-6">
               <Panel
                 title="Belege hochladen"

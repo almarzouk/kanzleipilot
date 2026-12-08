@@ -144,7 +144,7 @@ export default function LetterEditor({
                 )
               }
             />
-            <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+            <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-[1fr_20rem]">
               <Panel>
                 <div className="space-y-4">
                   <Field label="Betreff" htmlFor="lt-s">

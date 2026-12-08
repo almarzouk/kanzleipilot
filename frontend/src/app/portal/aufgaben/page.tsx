@@ -27,7 +27,7 @@ export default function PortalTasks() {
       />
       <QueryView query={q}>
         {(h) => (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
             <Panel title="Unterlagen-Anforderungen" bodyClassName="p-0">
               {(h.requests ?? []).length ? (
                 <ul className="divide-y">

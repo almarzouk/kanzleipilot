@@ -619,7 +619,13 @@ func (s *seeder) documents(ctx context.Context) error {
 			}
 			uploadAt := d.inv.Date.Add(time.Duration(24+s.g.intn(96)) * time.Hour)
 			if uploadAt.After(s.now) {
-				uploadAt = s.now.Add(-time.Duration(1+s.g.intn(5)) * time.Hour)
+				// Spread recent invoices between their date and now instead of
+				// piling them into the last hours (a spike on the dashboard).
+				span := int(s.now.Sub(d.inv.Date) / time.Minute)
+				uploadAt = d.inv.Date.Add(time.Duration(s.g.intn(max(span, 1))) * time.Minute)
+				if uploadAt.After(s.now) {
+					uploadAt = s.now.Add(-time.Hour)
+				}
 			}
 			s.at(uploadAt)
 			ty := int32(d.inv.Date.Year())
