@@ -553,7 +553,11 @@ func (s *seeder) planDocs(c *clientRec) []plannedDoc {
 		ms := monthStart(s.today, back)
 		last := ms.AddDate(0, 1, -1)
 		if back == 0 {
-			last = s.today
+			// Invoices arrive a day or more after their date; none dated today.
+			last = s.today.AddDate(0, 0, -1)
+			if last.Before(ms) {
+				continue
+			}
 		}
 		days := int(last.Sub(ms).Hours()/24) + 1
 		for _, sup := range c.Supplier {
