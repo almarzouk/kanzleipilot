@@ -995,7 +995,10 @@ func (s *seeder) knowledge(ctx context.Context) error {
 func (s *seeder) finish(ctx context.Context) error {
 	stmts := []string{
 		`UPDATE documents d SET created_at = sub.at, updated_at = sub.at
-		 FROM (SELECT f.document_id, (f.value::date + (1 + abs(hashtext(f.document_id::text)) % 4) * interval '1 day' + interval '9 hours') AS at
+		 FROM (SELECT f.document_id, LEAST(
+		           f.value::date + (1 + abs(hashtext(f.document_id::text)) % 4) * interval '1 day' + interval '9 hours',
+		           -- recent invoices: somewhere between invoice date and now, not all at "now"
+		           f.value::date + (now() - interval '30 minutes' - f.value::date) * ((abs(hashtext(f.document_id::text)) % 997) / 997.0)) AS at
 		       FROM extracted_fields f WHERE f.field = 'invoice_date') sub
 		 WHERE sub.document_id = d.id AND d.firm_id = $1`,
 		`UPDATE documents SET created_at = LEAST(created_at, now() - interval '30 minutes'), updated_at = LEAST(updated_at, now() - interval '30 minutes') WHERE firm_id = $1`,
